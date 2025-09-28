@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: es02-elastic-statefulset
+  namespace: space1  
+spec:
+  serviceName: es02-headless # same name as replica headless service 
+  replicas: 1
+  selector:
+    matchLabels:
+      app: es02-elastic # This label should match the pod template
+  template:
+    metadata:
+      labels:
+        app: es02-elastic  # This label should match the pod template
+    spec:
+      containers:
+      - name: es02-elastic
+        image: docker.elastic.co/elasticsearch/elasticsearch:8.12.2
+        ports:
+        - containerPort: 9200
+        volumeMounts:
+        - name: es02-elastic-data
+          mountPath: /usr/share/elasticsearch/data
+        env:
+        - name: "node.name"
+          value: "es02"
+        - name: "cluster.name"
+          value: "docker-cluster"
+        - name: "discovery.seed_hosts"
+          value: "es01-headless"
+        - name: "bootstrap.memory_lock"
+          value: "false"
+        - name: "xpack.security.enabled"
+          value: "false"
+        - name: "ES_JAVA_OPTS"
+          value: "-Xms512m -Xmx512m"  # Limits Java heap to 512MB
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "1.5Gi"
+            cpu: "1000m"
+        
+  volumeClaimTemplates:  
+  - metadata:
+      name: es02-elastic-data
+    spec:
+      accessModes: ["ReadWriteOnce"]  
+      resources:
+        requests:
+          storage: 5Gi

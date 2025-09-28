@@ -1,0 +1,129 @@
+services:
+ web-server:
+   image: traefik:v2.10.4
+   container_name: traefik
+   ports:
+     - "8085:80"
+     - "8443:443"
+     - "8080:8080"
+   volumes:
+     - /var/run/docker.sock:/var/run/docker.sock
+   environment:
+     REDIS_MASTER_HOST: redis-master
+     REDIS_SLAVE_HOST: redis-replica
+     ELASTICSEARCH_HOSTS: http://es01:9200
+   command:
+     - "--api.insecure=true"
+     - "--providers.docker=true"
+     - "--providers.docker.exposedbydefault=false"
+     - "--entrypoints.web.address=:80"
+     - "--entrypoints.websecure.address=:443"
+     - "--log.level=INFO"
+
+
+ whoami:
+   image: traefik/whoami
+   container_name: whoami
+   labels:
+     - "traefik.enable=true"
+     - "traefik.http.routers.whoami.rule=Host(`whoami.localhost`)"
+     - "traefik.http.routers.whoami.entrypoints=web"
+
+
+ redis-commander:
+   image: rediscommander/redis-commander:latest
+   container_name: redis-commander
+   environment:
+     - REDIS_HOSTS=master:redis-master:6379,replica:redis-replica:6379
+   ports:
+     - "8081:8081"
+   depends_on:
+     - redis-master
+     - redis-replica
+   labels:
+     - "traefik.enable=true"
+     - "traefik.http.routers.rediscommander.rule=Host(`redis.localhost`)"
+     - "traefik.http.routers.rediscommander.entrypoints=web"
+     - "traefik.http.services.rediscommander.loadbalancer.server.port=8081"
+
+
+ redis-test:
+   image: redis:7.2.4-alpine
+   container_name: redis-test
+   command: >
+     sh -c "
+       redis-cli -h redis-master set test:key 'Hello from Redis Master' &&
+       redis-cli -h redis-master get test:key &&
+       sleep 2 &&
+       redis-cli -h redis-replica get test:key &&
+       sleep infinity
+     "
+   depends_on:
+     - redis-master
+     - redis-replica
+
+
+ redis-master:
+   image: redis:7.2.4-alpine
+   container_name: redis-master
+   ports:
+     - "6379:6379"
+   volumes:
+     - redis-master-data:/data
+   command: ["redis-server", "--appendonly", "yes"]
+
+
+ redis-replica:
+   image: redis:7.2.4-alpine
+   container_name: redis-replica
+   ports:
+     - "6381:6379"
+   volumes:
+     - redis-replica-data:/data
+   command: ["redis-server", "--replicaof", "redis-master", "6379", "--appendonly", "yes"]
+   depends_on:
+     - redis-master
+
+
+ es01:
+   image: docker.elastic.co/elasticsearch/elasticsearch:8.12.2
+   container_name: es01
+   environment:
+     - node.name=es01
+     - discovery.seed_hosts=es02
+     - cluster.initial_master_nodes=es01,es02
+     - cluster.name=docker-cluster
+     - bootstrap.memory_lock=false
+   ports:
+     - "9200:9200"
+
+
+ es02:
+   image: docker.elastic.co/elasticsearch/elasticsearch:8.12.2
+   container_name: es02
+   environment:
+     - node.name=es02
+     - discovery.seed_hosts=es01
+     - cluster.initial_master_nodes=es01,es02
+     - cluster.name=docker-cluster
+     - bootstrap.memory_lock=false
+   ports:
+     - "9201:9200"
+
+
+ kibana:
+   image: docker.elastic.co/kibana/kibana:8.12.2
+   container_name: kibana
+   environment:
+     - ELASTICSEARCH_HOSTS=http://es01:9200
+   ports:
+     - "5601:5601"
+   labels:
+     - "traefik.enable=true"
+     - "traefik.http.routers.kibana.rule=Host(`kibana.localhost`)"
+     - "traefik.http.routers.kibana.entrypoints=web"
+
+
+volumes:
+ redis-master-data:
+ redis-replica-data:

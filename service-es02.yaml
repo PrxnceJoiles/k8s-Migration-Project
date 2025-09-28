@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: es02-elastic-service
+  namespace: space1 #This is the name space that groups all resources
+  labels:
+    app: es02-elastic
+spec:                    
+  type: ClusterIP
+  ports:
+  - port: 9201
+    protocol: TCP
+    targetPort: 9201
+  selector:
+    app: es02-elastic

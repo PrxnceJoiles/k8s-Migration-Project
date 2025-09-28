@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-commander-ui
+  namespace: space1 #This is the name space that groups all resources
+  labels:
+    app: ui # Label to target the pods in deployment
+spec:                    
+  type: ClusterIP
+  ports:
+  - port: 8081 # Port to expose the service on
+    protocol: TCP
+    targetPort: 8081
+  selector:
+    app: ui

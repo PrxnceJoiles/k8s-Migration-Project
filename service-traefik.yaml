@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik-service
+  namespace: space1 #This is the name space that groups all resources
+  labels:
+    app: traefik-ui # Label to target the pods in deployment
+spec:
+  # with type loadBalancer, services don't automatically get an external IP in minikube,  we have to tunnel it
+  type: ClusterIP  # with type cluster IP we just need to port-forward to access the service
+  #type: LoadBalancer
+  # In Kubernetes, when a service has multiple ports, each port must have a unique name.
+  ports:
+  - name: web     
+    port: 80 # Port to expose the service on
+    protocol: TCP
+    targetPort: 80
+  - name: dashboard
+    port: 8080 # Dashboard port
+    protocol: TCP
+    targetPort: 8080
+  - name: websecure
+    port: 443 # HTTPS port
+    protocol: TCP
+    targetPort: 443
+  selector:
+    app: traefik-ui

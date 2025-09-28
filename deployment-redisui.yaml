@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: commander
+  namespace: space1 #This is the name space of the stateful set
+  labels:
+    app: ui
+spec:                    
+  replicas: 1
+  selector:              
+    matchLabels:
+      app: ui
+  template:              
+    metadata:
+      labels:
+        app: ui
+    spec:                
+      containers:
+      - name: redis-commander
+        image: rediscommander/redis-commander:latest
+        env:
+        - name: REDIS_HOSTS
+          value: "master:redis-master:6379,replica:redis-replica:6379"
+        ports:
+        - containerPort: 8081

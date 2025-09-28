@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traefik
+  namespace: space1 #This is the name space of the stateful set
+  labels:
+    app: traefik-ui
+spec:               # Deployment specification
+  replicas: 1
+  selector:              
+    matchLabels:
+      app: traefik-ui
+  template:
+    metadata:
+      labels:
+        app: traefik-ui
+    spec:                # Pod specification
+      serviceAccountName: traefik
+      containers:
+      - name: traefik
+        image: traefik:v2.10.4
+        env:
+        ports:
+        - containerPort: 8080 # Dashboard
+        - containerPort: 80   # HTTP
+        - containerPort: 443  # HTTPS
+        
+        args:
+        - "--api.insecure=true"
+        - "--providers.kubernetesingress=true"
+        - "--providers.kubernetesingress.ingressclass=traefik"
+        - "--providers.kubernetesingress.namespaces=space1"
+        - "--entrypoints.web.address=:80"
+        - "--entrypoints.websecure.address=:443"
+        - "--log.level=INFO"

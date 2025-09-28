@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-replica-statefulset
+  namespace: space1  
+spec:
+  serviceName: my-headless-replica # same name as replica headless service 
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis-replica # This label should match the pod template
+  template:
+    metadata:
+      labels:
+        app: redis-replica  # This label should match the pod template
+    spec:
+      containers:
+      - name: redis-replica
+        image: redis:7.2.4-alpine
+        command: ["redis-server", "--replicaof", "redis-master", "6379", "--appendonly yes"]
+        ports:
+        - containerPort: 6379
+        volumeMounts:
+        - name: redis-replica-data
+          mountPath: /data
+  volumeClaimTemplates:  
+  - metadata:
+      name: redis-replica-data
+    spec:
+      accessModes: ["ReadWriteOnce"]  
+      resources:
+        requests:
+          storage: 1Gi

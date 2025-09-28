@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-master-statefulset
+  namespace: space1  
+spec:
+  serviceName: my-headless
+  replicas: 1
+  selector:
+    matchLabels:
+      app: statefull
+  template:
+    metadata:
+      labels:
+        app: statefull
+    spec:
+      containers:
+      - name: redis-master
+        image: redis:7.2.4-alpine
+        command: ["redis-server", "--appendonly yes"]
+        ports:
+        - containerPort: 6379
+        volumeMounts:
+        - name: redis-data
+          mountPath: /data
+  volumeClaimTemplates:  
+  - metadata:
+      name: redis-data
+    spec:
+      accessModes: ["ReadWriteOnce"]  
+      resources:
+        requests:
+          storage: 1Gi

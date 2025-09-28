@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kibana-service
+  namespace: space1 #This is the name space that groups all resources
+  labels:
+    app: kibana-ui # Label to target the pods in deployment
+spec:                    
+  type: ClusterIP
+  ports:
+  - port: 5601 # Port to expose the service on
+    protocol: TCP
+    targetPort: 5601
+  selector:
+    app: kibana-ui
